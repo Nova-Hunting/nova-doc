@@ -5,7 +5,7 @@ title: Typed questions
 
 # Typed questions
 
-A typed question asks a decision model for a structured answer: a probability, a category or a graded level. You write it in the `llm:` section, next to ordinary LLM checks, and use it in the condition the same way.
+A typed question asks a decision model for a structured answer. There are three types: `noul` for a yes/no probability, `choice` for a category and `score` for a graded level. You write it in the `llm:` section, next to ordinary LLM checks, and use it in the condition the same way.
 
 !!! info "New in 0.4"
     Typed questions are off by default. You turn them on explicitly; an API key alone does not activate them.

@@ -94,7 +94,14 @@ The number after a semantic or LLM pattern is its threshold: how similar the tex
 
 ## New in 0.4
 
-- **Typed questions.** Ask a decision model a yes/no, category or graded question and get a structured answer. See [Typed questions](rules/typed-questions.md).
+- **Typed questions.** Three new question types for the `llm:` section, answered by a decision model with a structured result. See [Typed questions](rules/typed-questions.md).
+
+    | Type | Asks for | Example answer |
+    |---|---|---|
+    | [`noul`](rules/typed-questions.md#noul-yes-or-no-as-a-probability) | Yes or no, as a probability | `0.99` |
+    | [`choice`](rules/typed-questions.md#choice-one-of-your-categories) | One of your own categories | `external_transfer` |
+    | [`score`](rules/typed-questions.md#score-a-level-on-an-ordered-scale) | A level on an ordered scale | `2.46` out of 3 |
+
 - **LLM thresholds are enforced.** `(0.7)` on an LLM pattern now means the model must answer yes with at least 0.7 confidence.
 - **Works with current models.** LLM checks no longer fail on models that reject a custom temperature.
 - **0.4.1 fix.** Rules that require both a semantic pattern and an LLM check now match. Use 0.4.1 or later.
