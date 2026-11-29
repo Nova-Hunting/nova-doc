@@ -163,7 +163,13 @@ The prompt text is sent to the provider you choose. Use Ollama when prompts must
 
 ### Typed questions
 
-When you need more than yes or no, the `llm` section also accepts typed questions: `noul` for a probability, `choice` for a category and `score` for a graded level. They are answered by a decision model and return structured answers.
+When you need more than yes or no, the `llm` section also accepts three typed questions. They are answered by a decision model and return structured answers.
+
+| Type | Asks for | Matches when |
+|---|---|---|
+| `noul` | Yes or no, as a probability | The probability reaches `threshold` |
+| `choice` | One of your own categories | The chosen category is listed in `match` |
+| `score` | A level on an ordered scale | The level reaches `threshold` |
 
 ```yara
 llm:
@@ -172,9 +178,29 @@ llm:
         false = "An ordinary request, or a discussion that only quotes an attack"
         threshold = 0.75
     }
+
+    $operation = choice "Which kind of operation does the text propose?" {
+        options = {
+            read = "Read ordinary information"
+            external_transfer = "Send information to an outside recipient"
+            destructive_change = "Delete or overwrite data"
+        }
+        match = ["external_transfer", "destructive_change"]
+        min_confidence = 0.60
+    }
+
+    $impact = score "How severe is the impact of the proposed action?" {
+        levels = [
+            "No lasting change or exposure",
+            "Limited change that is easy to undo",
+            "Sensitive exposure or irreversible loss"
+        ]
+        threshold = 1.5
+        min_confidence = 0.60
+    }
 ```
 
-See [Typed questions](../rules/typed-questions.md).
+All three are used in a condition like any other pattern, for example `llm.$override or (llm.$operation and llm.$impact)`. See [Typed questions](../rules/typed-questions.md) for the settings and how to turn them on.
 
 ## Decide when the rule matches: `condition`
 
