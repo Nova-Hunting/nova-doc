@@ -11,7 +11,7 @@ The SDK puts NOVA in front of your application. It scans text against your rules
 pip install nova-hunting
 ```
 
-This page is a guide. For every parameter and property, see the [SDK reference](sdk/reference.md).
+This page is a guide. For every parameter and property, see the [SDK reference](reference/sdk.md).
 
 ## Quick start
 
