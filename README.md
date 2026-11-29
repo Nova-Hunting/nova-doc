@@ -29,7 +29,7 @@ The site is written to `site/`. `--strict` fails the build on a broken link or a
 | `docs/quickstarts/` | Quickstart, installation and the command-line guide |
 | `docs/home/` | Rule guide and "Why NOVA" |
 | `docs/rules/` | Typed questions, rule cookbook and syntax reference |
-| `docs/SDK.md`, `docs/sdk/` | Python SDK guide and reference |
+| `docs/SDK.md`, `docs/reference/sdk.md` | Python SDK guide and reference |
 | `docs/usecases/` | Hunting in exported logs and provider guides |
 | `docs/reference/` | Providers, configuration, troubleshooting and upgrade notes |
 | `mkdocs.yml` | Site configuration and navigation |
@@ -39,6 +39,7 @@ The site is written to `site/`. `--strict` fails the build on a broken link or a
 - Fence NOVA rules as `yara` for syntax highlighting.
 - Show real command output, trimmed where it is long.
 - When behaviour changes in a release, update `docs/reference/upgrading.md`.
+- Do not create two paths that differ only by letter case, such as `SDK.md` and `sdk/`. The site is hosted on a case-sensitive server.
 
 ## Links
 

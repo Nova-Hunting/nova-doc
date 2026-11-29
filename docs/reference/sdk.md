@@ -233,7 +233,7 @@ Settings for [typed questions](../rules/typed-questions.md). Pass an instance or
 DecisionConfig(enabled=True, provider="openrouter", model="typesafe/jev-1.14")
 ```
 
-The fields, defaults and limits are listed in [Configuration](../reference/configuration.md#typed-questions).
+The fields, defaults and limits are listed in [Configuration](configuration.md#typed-questions).
 
 ## Standalone functions
 

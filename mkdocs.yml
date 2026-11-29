@@ -141,7 +141,7 @@ nav:
   - Run NOVA:
     - Command line: quickstarts/running.md
     - Python SDK: SDK.md
-    - SDK reference: sdk/reference.md
+    - SDK reference: reference/sdk.md
 
   - Use cases:
     - Monitoring and hunting: usecases/index.md
