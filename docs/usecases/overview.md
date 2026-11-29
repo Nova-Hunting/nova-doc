@@ -1,34 +1,35 @@
 ---
-hide:
-  - usecases
-#icon: material/list-box-outline
-title: Detecting Prompts
+icon: material/target
+title: What to detect
 ---
 
-# How can you use NOVA?
+# What to detect
 
-NOVA was initially developed as a flexible tool for detecting and hunting prompts based on rules that define matching conditions. The goal is to identify malicious attempts, injections, or TTPs.
+NOVA is a general matching engine: a rule can describe any kind of prompt. These are the common things teams look for, with the technique that usually works best.
 
-NOVA can detect a wide range of prompts. Some examples include:
+| Target | What it looks like | Good techniques |
+|---|---|---|
+| **Prompt injection** | Text that tries to override the assistant's instructions | Keywords for known phrases, an LLM check for rewording |
+| **Jailbreaks** | Role-play, "modes" or framing used to remove restrictions | Keywords, semantics, then an LLM check to confirm intent |
+| **Malicious code requests** | Asking for malware, exploits or attack tooling | Keywords for tool and technique names, an LLM check |
+| **Phishing and scams** | Asking for fraudulent emails or social engineering text | Semantics and an LLM check |
+| **Reconnaissance** | Probing what the model knows or what data it can reach | Semantics, or a typed `choice` question |
+| **Data exfiltration** | Collecting secrets and sending them elsewhere | Keyword groups counted with `2 of`, then an LLM check |
+| **Sensitive data in prompts** | Emails, keys, identifiers pasted into a prompt | Regular expressions, with redaction in the SDK |
+| **Risky agent actions** | A tool call that goes beyond the approved task | Typed questions with context |
+| **Threat actor techniques** | Prompts that match a known actor's tradecraft | Keywords and semantics built from your intelligence |
 
-- **Prompt Injection**: Attempts to manipulate AI models by injecting crafted inputs to override instructions or alter behavior.
-- **Jailbreaking**: Exploiting AI restrictions to force responses that bypass ethical, security, or policy constraints.
-- **Malicious Code Generation**: Prompts designed to generate malware, exploits, or scripts for unauthorized activities.
-- **Scam or Phishing Generation**: Crafting fraudulent messages, fake emails, or social engineering content for scams.
-- **Reconnaissance**: Attempts to gather intelligence, such as fingerprinting an AI’s knowledge or extracting sensitive information.
-- **Bias, Toxicity, NSFW**: Prompts that elicit harmful, biased, offensive, or inappropriate content.
-- **And More**: Custom rules can be created to detect other specific threats.
+## Choosing a technique
 
-## How does NOVA work?
+- **Start with keywords.** They are free, instant and exact. They miss rewording.
+- **Add semantics for rewording.** They catch paraphrases without a model call, at the cost of some false positives.
+- **Add an LLM check to confirm intent.** It tells a real request from a quotation or a harmless mention. It costs a model call.
+- **Use typed questions for graded or structured answers.** A probability, a category or a severity level you can put a threshold on.
 
-Generative AI services generate logs containing user prompts.
+A good rule layers them: cheap checks narrow the field and a model confirms only what is left.
 
-NOVA is particularly useful if you host your own model and want to analyze and track prompts. However, it can also work as a standalone tool on exported logs.
+## Where to get rules
 
-### Usage:
-
-- Test a single prompt against a defined rule.
-- Analyze multiple prompts with multiple rules.
-- Export logs from your AI system and run them against detection rules.
-- Deploy NOVA for continuous monitoring and prompt hunting on your database.
-
+- [Rule cookbook](../rules/cookbook.md): worked examples for several of the targets above.
+- [nova-rules](https://github.com/Nova-Hunting/nova-rules): a community rule pack.
+- [Rule guide](../home/rules.md): write your own.

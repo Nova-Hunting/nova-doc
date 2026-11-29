@@ -1,29 +1,62 @@
 ---
-hide:
-  - usecases
 icon: material/briefcase-search
-title: Architecture
+title: Monitoring and hunting
 ---
 
-# Monitoring and Hunting with NOVA on AI Systems
+# Monitoring and hunting with NOVA
 
-NOVA provides powerful capabilities for monitoring and hunting across your AI systems by deploying rules to your architecture that analyze prompt telemetry.
+NOVA finds prompts that match your rules. Where you run it depends on where your prompts are.
 
-!!! info
-    Multiple logging systems exist to allow you to log the prompts from your user. 
+![Where NOVA fits in an AI system](nova_architecture.png)
 
-![](nova_architecture.png)
+## Three ways to use it
 
-## Implementation Methods
+| Approach | How it works | Best when |
+|---|---|---|
+| **Hunt in exported logs** | Export prompts from a service and scan the file with `novarun -f` | You use a hosted service such as ChatGPT or Claude |
+| **Scan your own logs** | Log prompts in your application, then scan them on a schedule | You call model APIs from your own code |
+| **Check prompts live** | Call the [Python SDK](../SDK.md) before a prompt reaches the model | You want to block, flag or redact in real time |
 
-There are multiple ways to integrate NOVA with your existing AI infrastructure:
+## Hunt in exported logs
 
-### 1. Public Service Log Analysis
-The simplest approach for organizations using public services like Anthropic, OpenAI, Ollama or similar providers is to export logs and run NOVA directly on these exported datasets. This requires minimal integration effort and provide you all the prompts.
+The quickest way to start. You need prompts in a text file, one per line, and a rule file.
 
-### 2. Client-Side Logging
-If you have built a system that interfaces with various AI models, implement logging on your side to capture prompts before they are sent to external API endpoints. This gives you control over what is captured and allows for consistent analysis across different providers.
+```bash
+git clone https://github.com/Nova-Hunting/nova-rules
+novarun -r nova-rules/jailbreak.nov -f prompts.txt
+```
 
-### 3. Direct Integration
-Connect NOVA directly to your custom-built AI systems or existing logging infrastructure. This approach offers the deepest integration and can enable more sophisticated monitoring capabilities.
+Guides for specific sources:
 
+- [ChatGPT exports](openai.md)
+- [Claude exports](anthropic.md)
+- [Ollama history](ollama.md)
+
+## Scan your own logs
+
+If your application sends prompts to a model API, record each prompt before you send it. Then scan the log the same way, on a schedule or in a pipeline.
+
+`novarun` returns exit code `0` when at least one prompt matched and `1` when none did, so a scheduled job can alert on matches. See [Exit codes](../quickstarts/running.md#exit-codes).
+
+## Check prompts live
+
+Put NOVA in the request path with the SDK:
+
+```python
+from nova.sdk import Nova
+
+nova = Nova(rules_path="nova-rules/")
+
+def handle(prompt: str) -> str:
+    result = nova.scan(prompt)
+    if not result.allowed:
+        return "This request was blocked."
+    return call_your_model(result.sanitized_text)
+```
+
+Keyword and semantic rules add little delay. Rules with LLM checks add a model call, so put cheap patterns in front of them. See [Speed](../SDK.md#speed).
+
+## Next
+
+- [What to detect](overview.md): ideas for rules.
+- [Rule cookbook](../rules/cookbook.md): rules to copy.
