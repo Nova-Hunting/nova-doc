@@ -2,7 +2,7 @@
 site_name: NOVA
 site_url: https://docs.novahunting.ai
 site_author: Thomas Roccia - fr0gger_
-site_description: The Prompt Pattern Matching
+site_description: Documentation for NOVA, the prompt pattern matching engine for detecting and hunting prompts.
 strict: false
 
 # Repository
@@ -11,7 +11,7 @@ repo_url: https://github.com/Nova-Hunting/nova-doc
 edit_uri: edit/main/docs/
 
 # Copyright
-copyright: "Copyright &copy; 2025 fr0gger"
+copyright: "Copyright &copy; 2025-2026 fr0gger"
 
 theme:
   name: material
@@ -44,36 +44,27 @@ theme:
         name: Switch to light mode
 
   features:
-    - content.tabs.link
-    - content.code.annotate
-    - content.code.copy
-    - content.action.edit
-    - content.code.select
-    - content.tooltips
     - announce.dismiss
-    - navigation.expand
-    - navigation.indexes
-    - navigation.path
-    - navigation.tabs
-    - navigation.instant
-    - navigation.instant.preview
-    - navigation.instant.prefetch
-    - navigation.instant.progress
-    - navigation.sections
-    - navigation.tracking
-    - navigation.top
-    - search.suggest
-    - toc.follow
-    
-    - search.highlight
-    - navigation.tabs
-    #- navigation.tabs.sticky
-    - navigation.sections
-    - navigation.indexes
-    - content.tabs.link
-    - content.tooltips
     - content.action.edit
     - content.action.view
+    - content.code.annotate
+    - content.code.copy
+    - content.code.select
+    - content.tabs.link
+    - content.tooltips
+    - navigation.indexes
+    - navigation.instant
+    - navigation.instant.prefetch
+    - navigation.instant.preview
+    - navigation.instant.progress
+    - navigation.path
+    - navigation.sections
+    - navigation.tabs
+    - navigation.top
+    - navigation.tracking
+    - search.highlight
+    - search.suggest
+    - toc.follow
 
 plugins:
   - search
@@ -132,25 +123,36 @@ validation:
   omitted_files: warn
   absolute_links: warn
   unrecognized_links: warn
+  anchors: warn
 
 nav:
-  - Home:
+  - Get started:
     - Home: index.md
-    - Why Nova: home/why.md
-    - Nova Rules: home/rules.md
-    - Quickstarts:
-      - Quickstarts: quickstarts/index.md
-      - Installation: quickstarts/installation.md
-      - Running Nova: quickstarts/running.md
+    - Quickstart: quickstarts/index.md
+    - Installation: quickstarts/installation.md
+    - Why NOVA: home/why.md
 
-  - SDK:
-    - Nova SDK: SDK.md
+  - Write rules:
+    - Rule guide: home/rules.md
+    - Typed questions: rules/typed-questions.md
+    - Rule cookbook: rules/cookbook.md
+    - Syntax reference: rules/reference.md
 
-  - Usecases:
-    - Overview: usecases/index.md
-    #- Architecture: usecases/architecture.md
-    - Nova Hunting: usecases/overview.md
-    - Ollama: usecases/ollama.md
-    - OpenAI: usecases/openai.md
-    - Anthropic: usecases/anthropic.md
+  - Run NOVA:
+    - Command line: quickstarts/running.md
+    - Python SDK: SDK.md
+    - SDK reference: sdk/reference.md
+
+  - Use cases:
+    - Monitoring and hunting: usecases/index.md
+    - What to detect: usecases/overview.md
+    - ChatGPT exports: usecases/openai.md
+    - Claude exports: usecases/anthropic.md
+    - Ollama history: usecases/ollama.md
     - OpenRouter: usecases/openrouter.md
+
+  - Reference:
+    - Providers and models: reference/providers.md
+    - Configuration: reference/configuration.md
+    - Troubleshooting: reference/troubleshooting.md
+    - Upgrading to 0.4: reference/upgrading.md

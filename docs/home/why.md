@@ -1,60 +1,56 @@
 ---
-hide:
-  - home
 icon: material/pyramid
-title: Why Nova
+title: Why NOVA
 ---
 
-# Why I Created NOVA  
+# Why I created NOVA
 
-Generative AI systems are being deployed everywhere, powering chatbots, automating tasks, and handling sensitive data. But with this rapid adoption comes an increased attack surface.  
+Generative AI is being deployed everywhere: in chatbots, in automation and in systems that handle sensitive data. Each deployment adds a new way in for an attacker, and that way in is text.
 
-## The Problem: Malicious Prompting is a Real Threat  
-LLMs don’t operate like traditional software. Their vulnerabilities are **text-based** and can be exploited in ways security teams aren’t used to handling.  
+## The problem: prompts are an attack surface
 
-- **Jailbreaking attempts** bypass safety mechanisms to generate harmful content.  
-- **Data leakage risks** expose sensitive or proprietary information.  
-- **Prompt injections** manipulate LLMs into executing unintended actions.  
-- **Adversarial prompts** trick models into producing misleading or malicious outputs.  
+Language models do not fail like traditional software. Their weaknesses are exploited with words:
 
-Many security teams still rely on **manual review** or basic regex-based detection, which isn’t enough. Traditional security tools weren’t designed for **text-based AI threats**.  
+- **Jailbreaks** get around safety rules to produce harmful content.
+- **Prompt injections** make a model follow instructions it was never meant to follow.
+- **Data leakage** exposes private or proprietary information.
+- **Adversarial prompts** trick a model into misleading or malicious output.
 
-## The Challenge: How Do You Detect Malicious Prompts?  
+Most security teams still review prompts by hand or with a few regular expressions. Traditional security tools were not built for threats written in natural language.
 
-Malicious abuse of generative AI systems is inevitable. Some tools exist to prevent harmful content generation (often called guardrails), but they are not designed for **prompt hunting**.  
+## The gap: guardrails are not hunting
 
-**NOVA fills this gap** by providing a **rule-based detection tool**, similar to **YARA**, but built specifically for **prompt matching**.  
+Tools that stop a model from producing harmful content, often called guardrails, already exist. They answer the question "should this request go through?".
 
+They do not answer a different question that defenders ask every day: "who is doing this, how often, and what does it look like?". That is hunting, and until NOVA there was no dedicated tool for hunting prompts.
 
-## Why NOVA Uses a YARA-Like Structure  
+## Why rules, and why they look like YARA
 
-YARA is the go-to tool for malware hunting, and it provides a **rule-based approach** to identifying malicious code. The reason it works so well is its **simplicity, flexibility, and pattern-matching power**. I wanted **NOVA Rules** to bring that same structured approach—but for **prompt-based threats** in AI systems.  
+YARA became the standard for malware hunting because its rules are simple to read, easy to share and precise. I wanted the same for prompts.
 
-### Why Not Just Use YARA?  
-YARA is built for **binary and text pattern matching** in files. But detecting **malicious prompts** requires different techniques:  
+YARA itself is not enough, because prompts are not files:
 
-- **LLM prompts are dynamic**—attackers rephrase, manipulate, and obfuscate text-based threats in ways that traditional pattern matching struggles to catch.  
-- **Context matters**—some prompts are only malicious in certain scenarios, requiring **semantic analysis** beyond just keyword matching.  
-- **Traditional signatures are not enough**—simple rules can miss subtle manipulations, requiring a more adaptive approach.  
+- **Wording changes.** Attackers rephrase and obfuscate. Exact patterns alone miss them.
+- **Context matters.** The same words can be an attack in one prompt and a question in another.
+- **Signatures alone fall short.** Subtle manipulation needs a check that understands meaning.
 
+So NOVA keeps YARA's readable rule structure and adds what prompts require:
 
-### NOVA’s Structure: Inspired by YARA, but Optimized for AI Prompts  
-Instead of reinventing the wheel, NOVA adopts a **YARA-like rule structure** while adapting it to the unique challenges of **prompt security**:  
+| Technique | What it adds |
+|---|---|
+| **Keywords** | Exact text and regular expressions, as in YARA |
+| **Semantics** | Matching by meaning, so rewording is caught |
+| **LLM checks** | A model's judgement, to tell a real attack from a mention of one |
 
-- **Human-readable rules** → Security teams can easily write, share, and modify detection logic.  
-- **Pattern matching and AI-based detection** → Goes beyond simple regex by integrating **semantic similarity checks** and **LLM-assisted analysis** but regex ans strict keyword maching is also available.  
+You combine them in one condition, and you can read the rule and understand why it matched.
 
-NOVA Rules bridge the gap between **traditional security tools** and the **new reality of LLM threats**, it gives defenders a familiar yet powerful way to **hunt, analyze, and counter malicious prompting techniques**.
+## What you can do with it
 
- 
-## NOVA Rules The First Tool for Prompt Hunting  
-Until now, **no dedicated tool existed** for **hunting malicious prompts**. Security teams had to rely on manual inspection, or generic AI safeguards.  
-**NOVA Rules is the first of its kind**—a **structured detection system** designed specifically for **tracking, analyzing, and identifying prompt-based threats.**  
+- Hunt for malicious prompts in the logs of your AI systems.
+- Track the techniques that threat actors use against models.
+- Share detections with other teams as plain text rules.
+- Block, flag or redact prompts in a running application with the [Python SDK](../SDK.md).
 
-NOVA Rules combines multiple techniques for **prompt pattern matching**:  
+Attackers use AI to improve their tradecraft. Defenders need tools built for that reality. NOVA is my contribution: a structured, shareable way to detect prompt-based threats.
 
-- **Keyword Detection** → Finds specific terms or patterns using regex.  
-- **Semantic Similarity** → Detects variations of attack patterns even when the wording changes.  
-- **LLM Matching** → Uses AI-driven evaluation to identify threats beyond simple keyword filtering.  
-
-If attackers are using **AI to enhance their tactics**, defenders need **AI-driven tools** to detect and counter them. **NOVA Rules is my attempt to fill that gap**, and to provide a structured, scalable way to detect **prompt-based threats** and give security teams an edge in defending AI systems.  
+Ready to try it? Start with the [Quickstart](../quickstarts/index.md).

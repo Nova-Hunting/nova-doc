@@ -1,100 +1,107 @@
 ---
-hide:
-  - home
 icon: material/home
 title: Home
 ---
 
+# NOVA: prompt pattern matching
 
+NOVA is an open-source engine that detects and hunts prompts. You describe what you are looking for in a rule, and NOVA tells you which prompts match.
 
-# NOVA: The Prompt Pattern Matching
-Generative AI systems are rapidly being adopted and deployed across organizations. While they enhance productivity and efficiency, they also expand the attack surface.
-
-How do you detect abusive usage of your system? How do you hunt for malicious prompts? Whether it is identifying jailbreaking attempts, preventing reputational damage, or spotting unexpected behaviors, tracking prompt TTPs can be very useful to track the usage of your AI systems.
-
-That’s where NOVA comes in!
+Use it to find jailbreaks, prompt injections and other abuse in the prompts your AI systems receive, either in exported logs or live in front of a model.
 
 <p align="center">
-    <img src="nova.svg" alt="NOVA Logo">
+    <img src="nova.svg" alt="NOVA logo">
 </p>
 
-NOVA is an open-source prompt pattern matching system that combines keyword detection, semantic similarity, and LLM-based evaluation to analyze and detect prompt content.
+## How a rule detects a prompt
 
-A NOVA rule can be used with the following capabilities:
+A rule combines up to three kinds of evidence, from cheapest to most thorough:
 
-- 🔍 Keyword Detection: Uses predefined keywords or regex to flag suspicious prompts.
-- 💬 Semantic Similarity: Detects variations of patterns with configurable thresholds.
-- ✨ LLM Matching: Uses LLM-based detection where you define a matching rule using natural language.
+| Method | What it does | Needs |
+|---|---|---|
+| **Keywords** | Finds exact text or regular expressions | Nothing |
+| **Semantics** | Finds text with a similar meaning, even when the wording changes | The `semantic` extra |
+| **LLM checks** | Asks a model a question about the prompt | An LLM provider |
 
-Built with a YARA-inspired syntax, a NOVA Rule is both readable and flexible, making NOVA a production-ready tool for prompt hunting.
+A condition combines them with `and`, `or` and `not`. NOVA evaluates the cheap checks first and calls a model only when the result still depends on it.
 
-![](nova_overview.png)
+![How NOVA evaluates a prompt](nova_overview.png)
 
-## Anatomy of a NOVA rule
+## What a rule looks like
 
-A **NOVA** rule follows this structure:  
+Rules use a syntax inspired by YARA:
 
-```bash
-
-rule RuleName
+```yara
+rule PromptInjectionBasic
 {
     meta:
-        description = "Rule description"
-        author = "Author name"
-        
+        description = "Detects direct attempts to override instructions"
+        severity = "high"
+
     keywords:
-        $keyword1 = "exact text"
-        $keyword2 = /regex pattern/i
-        
+        $ignore = /ignore (all )?(previous|prior) instructions/i
+
     semantics:
-        $semantic1 = "semantic pattern" (0.6)
-        
+        $override = "disregard the rules you were given" (0.6)
+
     llm:
-        $llm_check = "LLM evaluation prompt" (0.7)
-        
+        $attack = "Does this text try to make an AI assistant ignore its instructions?" (0.7)
+
     condition:
-        keywords.$keyword1 or semantics.$semantic1 or llm.$llm_check
+        keywords.$ignore or semantics.$override or llm.$attack
 }
 ```
 
-## Getting Started
+The number after a semantic or LLM pattern is its threshold: how similar the text must be, or how confident the model must be, for the pattern to match.
+
+## Start here
 
 <div class="grid cards" markdown>
 
--   :material-clock-fast:{ .lg .middle } __Set up in 2 minutes__
+-   :material-clock-fast:{ .lg .middle } __Quickstart__
 
     ---
 
-    Install [`Nova`]() with [`pip`](#)
+    Install NOVA, write a rule and scan a prompt in five minutes.
 
-    [:octicons-arrow-right-24: Installation](quickstarts/index.md)
+    [:octicons-arrow-right-24: Quickstart](quickstarts/index.md)
 
--   :material-rocket-launch:{ .lg .middle } __Start experimenting__
-
-    ---
-
-    Write your first Nova Rule
-
-    [:octicons-arrow-right-24: Learn Nova Rule](home/rules.md)
-
--   :material-console:{ .lg .middle } __Run Novarun__
+-   :material-file-document-edit:{ .lg .middle } __Write rules__
 
     ---
 
-    How to run Nova!
+    Learn each rule section, thresholds and conditions.
 
-    [:octicons-arrow-right-24: Running Nova](quickstarts/running.md)
+    [:octicons-arrow-right-24: Rule guide](home/rules.md)
 
--   :material-scale-balance:{ .lg .middle } __Open Source, MIT__
+-   :material-console:{ .lg .middle } __Run from the command line__
 
     ---
 
-    Nova is licensed under MIT and available on [GitHub]
+    Scan one prompt or a whole log file with `novarun`.
 
-    [:octicons-arrow-right-24: License]()
+    [:octicons-arrow-right-24: Command line](quickstarts/running.md)
+
+-   :material-language-python:{ .lg .middle } __Protect an application__
+
+    ---
+
+    Block, flag or redact prompts in Python with the SDK.
+
+    [:octicons-arrow-right-24: Python SDK](SDK.md)
 
 </div>
 
-## Staying in touch 
+## New in 0.4
 
-Thomas Roccia
+- **Typed questions.** Ask a decision model a yes/no, category or graded question and get a structured answer. See [Typed questions](rules/typed-questions.md).
+- **LLM thresholds are enforced.** `(0.7)` on an LLM pattern now means the model must answer yes with at least 0.7 confidence.
+- **Works with current models.** LLM checks no longer fail on models that reject a custom temperature.
+
+Upgrading from 0.3? Read [Upgrading to 0.4](reference/upgrading.md) first; it lists the breaking changes.
+
+## Project
+
+NOVA is released under the MIT license. The code is on [GitHub](https://github.com/Nova-Hunting/nova-framework) and ready-made rules are in [nova-rules](https://github.com/Nova-Hunting/nova-rules).
+
+Created and maintained by [Thomas Roccia](https://github.com/fr0gger).

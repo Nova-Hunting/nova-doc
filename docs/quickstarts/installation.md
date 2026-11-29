@@ -1,36 +1,38 @@
 ---
-hide:
-  - quickstart
 icon: material/cog-outline
 title: Installation
 ---
 
-# Installing Nova
+# Installation
 
-Nova is a prompt pattern matching framework designed to detect potentially harmful or problematic prompts for Large Language Models (LLMs). This guide explains how to install and configure Nova.
+NOVA is a Python package. It needs Python 3.10 or newer.
 
-## Installation
-
-Nova is available as a Python package via pip. It requires Python 3.10 or newer.
-
-### Quick Installation
+## Install NOVA
 
 ```bash
 pip install nova-hunting
 ```
 
-This installs the core engine — keyword matching, regex matching, LLM evaluation, and the `novarun` command-line tool, which is automatically added to your path.
+This installs the engine, keyword and LLM matching, the Python SDK and the `novarun` command.
 
-### Semantic Matching (Optional)
+To check the installation:
 
-Semantic similarity (`semantics:` rules) uses a heavier ML dependency stack (`sentence-transformers`). Install it explicitly when you need it:
+```bash
+novarun --help
+python -c "import nova; print(nova.__version__)"
+```
+
+### Optional: semantic matching
+
+Rules with a `semantics:` section need an embedding model. It is a larger download, so it is an optional extra:
 
 ```bash
 pip install "nova-hunting[semantic]"
 ```
 
-### Installation from Source
-For development or to get the latest version, install from GitHub in editable mode:
+The first semantic scan downloads the `all-MiniLM-L6-v2` model and needs network access. Without this extra, rules that depend on a semantic pattern do not match and the scan reports a warning.
+
+### Install from source
 
 ```bash
 git clone https://github.com/Nova-Hunting/nova-framework
@@ -38,102 +40,71 @@ cd nova-framework
 pip install -e ".[dev]"
 ```
 
-# Configuration
-Nova requires API keys for the LLM providers you want to use. You can set these keys as environment variables:
+The `dev` extra adds the test, lint, documentation and release tooling.
 
-## Setting API Keys
-### OpenAI (Default)
+## Connect an LLM provider
 
-```bash
-# For OpenAI models (GPT-4o, etc.)
-export OPENAI_API_KEY="your_openai_api_key_here"
-```
-### Anthropic
+You only need this for rules with an `llm:` section. Keyword and semantic rules run without any API key.
 
-```bash
-# For Anthropic models (Claude, etc.)
-export ANTHROPIC_API_KEY="your_anthropic_api_key_here"
-```
+Set the key for the provider you want to use:
 
-### Azure OpenAI
-```bash
-# For Azure OpenAI Service
-export AZURE_OPENAI_API_KEY="your_azure_api_key_here"
-export AZURE_OPENAI_ENDPOINT="your_azure_endpoint_here"
-```
+=== "OpenAI (default)"
 
-### Groq
-```bash
-# For Groq models (Llama-3, etc.)
-export GROQ_API_KEY="your_groq_api_key_here"
-```
+    ```bash
+    export OPENAI_API_KEY="your_api_key_here"
+    ```
 
-### OpenRouter
-```bash
-# For OpenRouter's OpenAI-compatible API (access to many models)
-export OPENROUTER_API_KEY="your_openrouter_api_key_here"
+=== "Anthropic"
 
-# Optional app attribution headers sent with OpenRouter requests
-export OPENROUTER_HTTP_REFERER="https://your-app.example"
-export OPENROUTER_APP_TITLE="Your App Name"
-```
+    ```bash
+    export ANTHROPIC_API_KEY="your_api_key_here"
+    ```
 
-### Ollama (Local Models)
-For Ollama, no API key is needed as it runs locally, but you need to have Ollama installed and running:
-```bash
-# Optional: If Ollama is running on a different host or port
-export OLLAMA_HOST="http://localhost:11434"
-```
+=== "OpenRouter"
 
-## Model Overrides
+    ```bash
+    export OPENROUTER_API_KEY="your_api_key_here"
+    ```
 
-If you don't pass a model explicitly, Nova checks provider-specific environment variables such as `OPENAI_LLM_MODEL`, `ANTHROPIC_LLM_MODEL`, `AZURE_OPENAI_LLM_MODEL`, `GROQ_LLM_MODEL`, `OLLAMA_LLM_MODEL`, and `OPENROUTER_LLM_MODEL`. Shorter aliases (`OPENAI_MODEL`, `OPENROUTER_MODEL`, `AZURE_OPENAI_DEPLOYMENT`, ...) are also accepted, with `NOVA_LLM_MODEL` as a shared fallback before the provider default.
+=== "Groq"
 
-## Configuration File
-Nova also supports loading provider defaults and credentials from an INI file. Create a file named `nova.ini`:
+    ```bash
+    export GROQ_API_KEY="your_api_key_here"
+    ```
 
-```ini
-[llm]
-provider = openrouter
-model = openai/gpt-5.2
+=== "Azure OpenAI"
 
-[api_keys]
-openrouter = sk-or-...
-```
+    ```bash
+    export AZURE_OPENAI_API_KEY="your_api_key_here"
+    export AZURE_OPENAI_ENDPOINT="https://your-resource.openai.azure.com"
+    ```
 
-To use this configuration file with the Nova runner:
-```bash
-novarun -r rules.nov -p "prompt" -c nova.ini
-```
+=== "Ollama (local)"
 
-Explicit `--llm` and `--model` flags override config file values, and environment variables override file credentials and model settings. When `-c/--config` is passed explicitly, Nova fails fast if the file is missing or malformed. Without `-c`, Nova also looks for `~/.nova/config.ini` and `./nova.ini`.
+    No key is needed. Start Ollama, then point NOVA at it if it is not on the default address:
 
-# Troubleshooting
-## Common Installation Issues
+    ```bash
+    export OLLAMA_HOST="http://localhost:11434"
+    ```
 
-1. Missing command-line tool: If the `novarun` command is not found, ensure that your Python binary directory is in your PATH. You can also run `python -m nova.novarun` as an alternative.
-2. Dependency conflicts: If you encounter dependency conflicts, consider using a virtual environment:
-```bash
-python -m venv nova-env
-source nova-env/bin/activate  # On Windows: nova-env\\Scripts\\activate
-pip install nova-hunting
-```
-3. Semantic rules report degraded coverage: install the optional extra with `pip install "nova-hunting[semantic]"`. The first semantic scan downloads the embedding model and needs network access.
+Then choose the provider when you run NOVA, for example `novarun --llm anthropic` or `Nova(llm_provider="anthropic")`. NOVA never falls back to a different provider when the one you asked for has no credentials.
 
-## LLM Connection Issues
+Each provider has a default model that you can override. See [Providers and models](../reference/providers.md).
 
-1. API key errors: Ensure your API keys are correctly set in your environment variables or configuration file. Nova intentionally does not fall back to another provider when the requested one is missing credentials.
-2. Ollama connection errors: If using Ollama, make sure the Ollama service is running and accessible.
-3. Network issues: Check your internet connection and firewall settings if you're having trouble connecting to external LLM providers.
+## Optional: typed questions
 
-# Uninstallation
-To remove Nova:
+[Typed questions](../rules/typed-questions.md) are answered by a decision model through OpenRouter or Ollama. They are off by default. To use them through OpenRouter, set `OPENROUTER_API_KEY` and pass `--decision` on the command line or `decision_config={"enabled": True}` in the SDK.
+
+## Configuration file
+
+Instead of environment variables, you can keep settings in an INI file. See [Configuration](../reference/configuration.md) for the file format, the locations NOVA searches and the order of precedence.
+
+## Uninstall
+
 ```bash
 pip uninstall nova-hunting
 ```
 
-# Next Steps
-Once you have Nova installed, you can proceed to:
+## Problems?
 
-- Creating Rules: Learn how to write detection rules
-- Running Nova: Start checking prompts against your rules
+See [Troubleshooting](../reference/troubleshooting.md) for a missing `novarun` command, API key errors and rules that do not match as expected.

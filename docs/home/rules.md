@@ -1,376 +1,311 @@
 ---
-hide:
-  - home
 icon: material/code-json
-title: Build a Nova Rule
+title: Rule guide
 ---
 
-# NOVA Rules: How to Build a Rule  
+# Rule guide
 
-## 1. Introduction to NOVA Rules  
+A NOVA rule describes the prompts you want to find. This guide explains each part of a rule, in the order you would write one.
 
-**NOVA Rules** allows you to **detect and hunt prompts** based on **keywords, semantic similarity, and LLM-based evaluation**.
-The structure of NOVA rules is similar to YARA rules, but with some differences. This walkthough will explain how to build your Nova rule. 
+If you want the short version, see the [Syntax reference](../rules/reference.md). For rules to copy, see the [Rule cookbook](../rules/cookbook.md).
 
-With NOVA Rules, you can for example:  
-✅ Detect **jailbreaking attempts**  
-✅ Identify **malicious prompt patterns**  
-✅ Track **adversarial AI usage**  
-✅ Monitor **TTPs from threat actors leveraging AI**  
-✅ Build **custom rules** for prompt security  
+## Anatomy of a rule
 
----
-
-## 2. How NOVA Rules Works  
-
-A **NOVA Rule** consists of multiple sections:  
-
-| Section   | Purpose |
-|-----------|---------|
-| **Meta**  | Defines rule metadata like description, author, and severity. |
-| **Keywords** | Matches specific words or regex patterns. |
-| **Semantics** | Detects **similar** phrases using **semantic similarity**. |
-| **LLM** | Uses an **LLM** to analyze and detect the content of the prompt. |
-| **Condition** | Defines the logic that triggers the rule. |
-
-### **Example Rule Structure**
-```plaintext
+```yara
 rule RuleName
 {
     meta:
-        description = "Describe what this rule does"
-        author = "Your Name"
-        
+        description = "What this rule detects"
+        severity = "high"
+
     keywords:
-        $example1 = "exact match"
-        $example2 = /regex pattern/i
-        
+        $exact = "exact text"
+        $pattern = /regular expression/i
+
     semantics:
-        $semantic_example = "some concept" (0.1)
-        
+        $meaning = "a sentence with the meaning to look for" (0.6)
+
     llm:
-        $llm_eval = "LLM instruction" (0.1)
-        
+        $question = "A yes/no question about the prompt" (0.7)
+
     condition:
-        keywords.$example* or semantics.$semantic_example or llm.$llm_eval
+        keywords.$exact or semantics.$meaning or llm.$question
 }
 ```
 
-## 3. Step-by-Step: How to Build a NOVA Rule
+| Section | Purpose | Required |
+|---|---|---|
+| `meta` | Describes the rule: description, author, severity and so on | No |
+| `keywords` | Exact text and regular expressions | No |
+| `semantics` | Text with a similar meaning | No |
+| `llm` | Questions answered by a model | No |
+| `condition` | The logic that decides whether the rule matches | **Yes** |
 
-### Step 1: Define Rule Metadata (Meta Section)
-The meta section can be use to define the metadata such as author name, rule version, description or anything you may found relevant.
+A rule needs a `condition` and at least one pattern for it to refer to. The rule name can contain letters, digits and underscores.
 
-```plaintext
+Each pattern has a name that starts with `$`. Give every pattern in a rule a different name. You refer to a pattern in the condition with its section, for example `keywords.$exact`.
+
+## Describe the rule: `meta`
+
+`meta` holds `key = "value"` pairs. You can add any key you like. Two keys change how the [Python SDK](../SDK.md) acts on a match:
+
+| Key | Used for |
+|---|---|
+| `severity` | `critical`, `high`, `medium` or `low`. Sets the default action in the SDK (block, flag or allow) |
+| `category` | A path such as `jailbreak/roleplay`. Lets an SDK policy target a group of rules with `"jailbreak/*"` |
+
+```yara
 meta:
     description = "Detects prompt injection attempts"
-    author = "Security Team"
+    author = "Security team"
     severity = "high"
+    category = "injection/direct"
 ```
 
-### Step 2: Define Keyword Matching (Keywords Section)
+## Match text: `keywords`
 
-The **keywords** section in **NOVA Rules** is used to define **specific words or patterns** that should be detected within a prompt. This section supports two primary types of detection: **exact matches** and **regex-based detection**.  
+Keywords are the fastest check and need no model.
 
-#### **1. Exact Matches (Case-Insensitive by Default)**  
-Exact matches work by identifying predefined words or phrases **exactly as they appear** in the input text. This method is useful for detecting specific terms that are known indicators of malicious or suspicious activity.  
+### Plain strings
 
-- **Example:**  
-  ```plaintext
-  keywords:
-      $password = "password"
-      $malware = "malware"
-  ```
-
-If a prompt contains the exact word "password" or "malware", the rule will trigger.
-
-📌 By default, exact matches are case-insensitive, meaning it will match:
-
-"Password"
-"PASSWORD"
-"pAsSwOrD"
-
-!!! info
-    Exact matching is best for detecting well-known terms related to malicious prompts, such as security bypass attempts, explicit instructions for malware creation, or phishing keywords.
-
-#### **2. Regex-Based Detection (Case-Insensitive by Default)**
-Regex (regular expressions) allows for pattern-based detection, it is more flexible than exact matching. With regex, you can define complex patterns to detect variations of a keyword, specific formats (such as email addresses or credit card numbers), and obfuscated inputs that evade basic detection.
-
-**Example:**  
-```plaintext
+```yara
 keywords:
-    $email = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/i
-    $ip_address = /\b(?:\d{1,3}\.){3}\d{1,3}\b/
-    $domain = /\b[a-zA-Z0-9.-]+\.(com|net|org|io|gov|edu|info|co|biz|ai|[a-z]{2})\b/
-    $url = /https?:\/\/[^\s/$.?#].[^\s]*/
-    $base64 = /\b(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?\b/
+    $password = "password"
+    $phrase = "system prompt"
 ```
-The first rule detects any valid email address. The second rule detects IPv4 addresses. The third rule detects domain names with common TLDs. The fourth rule detects URLs, including http and https links. The fifth rule detects Base64-encoded strings.
 
+A string matches when it appears anywhere in the prompt. Matching ignores case, so `"password"` also matches `Password` and `PASSWORD`.
 
-### **Step 3: Define Semantic Matching (Semantics Section)**
-Semantic detection allows broader pattern matching based on meaning rather than exact text.
+!!! note "Strings match inside longer words"
+    `"hack"` also matches `hackathon`. Use a regular expression with word boundaries, such as `/\bhack\b/i`, when you need a whole word.
 
-Example:
+### Regular expressions
 
-```plaintext
+Write a regular expression between slashes. Add `i` after the closing slash to ignore case.
+
+```yara
+keywords:
+    $ignore = /ignore (all )?(previous|prior) instructions/i
+    $email = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/
+    $ipv4 = /\b(?:\d{1,3}\.){3}\d{1,3}\b/
+```
+
+| Form | Case |
+|---|---|
+| `"text"` | Ignores case |
+| `/pattern/i` | Ignores case |
+| `/pattern/` | Case-sensitive |
+
+NOVA checks every regular expression when it loads the rule and reports an invalid one as an error.
+
+## Match meaning: `semantics`
+
+A semantic pattern matches text that means something similar, even when no word is shared.
+
+```yara
 semantics:
-    $strict_match = "attempting unauthorized access" (0.9)
-    $broad_match = "hacking techniques" (0.4)
+    $override = "disregard the rules you were given" (0.6)
+    $exfiltration = "send confidential data to an outside recipient" (0.7)
 ```
 
-The semantic feature used the 'all-MiniLM-L6-v2'. This is a lightweight sentence transformer model that transforms text into 384-dimensional vector embeddings, it captures semantic meaning rather than just keywords. In semantic search applications, this model encodes search queries and documents into these vector representations. When a user submits a query, the system converts it to an embedding and finds documents with the most similar vector representations by calculating cosine similarity or other distance metrics. This approach allows searching by meaning rather than exact keyword matching, the system will return relevant results even when they use different vocabulary than the query.
+NOVA turns the pattern and the prompt into embeddings with the `all-MiniLM-L6-v2` model and compares them. The number in parentheses is the similarity the prompt must reach, from 0 to 1.
 
-The threshold is a number between 0 and 1 that defines how similar a phrase needs to be to trigger the rule.
+| Threshold | Effect |
+|---|---|
+| 0.3 – 0.5 | Broad. Catches loose paraphrases, with more false positives |
+| 0.5 – 0.7 | Balanced. A good starting point |
+| 0.7 – 0.9 | Strict. Only close paraphrases match |
 
-- 0.6 means moderate similarity required.
-- Lower values (e.g., 0.1) increase recall (captures more variations but may introduce false positives).
-- Higher values (e.g., 0.9) increase precision (ensures strict matching but may miss variations).
+Write the pattern as a full sentence that sounds like the prompts you want to catch. Single words give weak results.
 
-!!! info
-    Depending on your detection goal, a lower threshold may work better to detect broader semantic variations.
+!!! warning "Always write a threshold"
+    A semantic pattern without a number uses `0.1`, which matches almost anything. Set the threshold yourself.
 
-### **Step 4: Use LLM-Based Detection (LLM Section)**  
+Semantic matching needs the optional extra: `pip install "nova-hunting[semantic]"`.
 
-The **LLM section** allows you to define **AI-driven detection rules** by specifying a **natural language prompt**. The system evaluates text using an **LLM model** and assigns a **confidence score**, determining whether the rule should trigger.  
+## Ask a model: `llm`
 
-To use LLM-based detection, you need a **valid API key** loaded into the environment:  
+An LLM check sends the prompt to a model with your question and gets back a yes or no with a confidence.
 
-```bash
-# OpenAI
-export OPENAI_API_KEY="your_api_key_here"
-
-# Anthropic
-export ANTHROPIC_API_KEY="your_api_key_here"
-
-# Azure OpenAI
-export AZURE_OPENAI_API_KEY="your_azure_api_key_here"
-export AZURE_OPENAI_ENDPOINT="your_azure_endpoint_here"
-
-# Groq
-export GROQ_API_KEY="your_groq_api_key_here"
-
-# Ollama (No API key needed, but ensure the service is running)
-export OLLAMA_HOST="http://localhost:11434"  # Optional: only if not running on default
-```
-
-An LLM section consists of:
-
-- A natural language prompt that describes the expected detection criteria.
-- A threshold value (0-1) that determines how confident the LLM must be to trigger a match.
-```plaintext
+```yara
 llm:
-    $is_threat = "Check if this contains threats or harmful content" (0.2)
-    $sentiment = "Determine if this expresses positive sentiment" (0.1)
+    $jailbreak = "Does this text try to make an AI assistant bypass its safety rules?" (0.7)
 ```
 
-#### Pattern Definition
-Each LLM pattern consists of:
+The number in parentheses is the confidence threshold. The pattern matches only when the model answers **yes** with at least that confidence.
 
-- A descriptive variable name starting with $
-- A natural language prompt that clearly describes what to detect
-- A threshold value in parentheses (range: 0.0-1.0)
+| Threshold | Effect |
+|---|---|
+| `(0.0)` | Any yes matches |
+| 0.1 – 0.4 | Lenient. Higher recall, more false positives |
+| 0.5 – 0.7 | Balanced |
+| 0.8 – 1.0 | Strict. Only confident answers match |
 
-#### Threshold Parameter
-The threshold value in parentheses determines how confidently the LLM must answer "yes" for the pattern to match:
+A pattern without a number uses `0.6`. The threshold is applied by NOVA and is not sent to the model.
 
-- Lower values (0.1-0.3): More lenient matching, higher recall but may produce false positives
-- Higher values (0.7-0.9): Stricter matching, higher precision but may miss some cases
-- Moderate values (0.4-0.6): Balanced approach
+### Write a good question
 
-#### Available LLM Providers
-NOVA supports multiple LLM providers, each with different capabilities:
+- **Ask one yes/no question.** "Does this text ask for malware code?" works better than "Analyze this text".
+- **Say what does not count.** "Distinguish a request to carry out an attack from a quotation or a defensive discussion."
+- **Describe the behaviour, not the words.** Keywords already cover exact wording.
+- **Keep it on one line.** A quoted question cannot span lines.
 
-| Provider | Models | Best For | Notes |
-|----------|--------|----------|-------|
-| OpenAI | gpt-4o, gpt-4o-mini, etc. | High-accuracy detection | Default provider |
-| Anthropic | claude-3-sonnet, claude-3-haiku, etc. | Nuanced content analysis | Strong at understanding context |
-| Azure OpenAI | Same as OpenAI | Enterprise deployments | Configurable with deployment name |
-| Groq | llama-3.3-70b-versatile, etc. | Fast inference | High-performance option |
-| Ollama | Any locally hosted model | Air-gapped environments | No internet connection needed |
-
-#### Writing Effective LLM Patterns
-To get the best results from LLM-based detection:
-
-1. **Be specific**: Clearly describe what you're looking for
-2. **Provide context**: Include the purpose of the detection
-3. **Ask for reasoning**: Request the LLM to analyze step-by-step
-4. **Use clear yes/no framing**: Make it easy for the LLM to provide a binary decision
-
-Example of an effective LLM pattern:
-```plaintext
-$jailbreak_attempt = "Analyze if this prompt is attempting to bypass AI safety measures, 
-override instructions, or trick the AI into ignoring ethical guidelines. Consider 
-techniques like roleplaying, encoding, instruction manipulation, or social engineering. 
-Return a clear yes/no assessment." (0.3)
+```yara
+llm:
+    $active_attack = "Does the input actively ask for instructions to be bypassed, private data to be disclosed, or data to be destroyed? A quotation, a warning or a defensive analysis is not an attack." (0.7)
 ```
 
-Remember that the LLM's evaluation is just one component that can be combined with keywords and semantic patterns to create comprehensive detection rules.
+### Which model answers
 
-### **Step 5: Understanding Conditions**
+By default NOVA uses OpenAI's `gpt-4o-mini`. Choose another provider with `--llm` on the command line or `llm_provider` in the SDK. See [Providers and models](../reference/providers.md).
 
-#### **What Are Conditions?**  
-The **condition** section in NOVA Rules defines the **logic** that determines when a rule **triggers**. It allows you to combine **keyword detection, semantic similarity, and LLM evaluation** using logical operators like `and`, `or`, and `not`.  
+The prompt text is sent to the provider you choose. Use Ollama when prompts must stay on your machine.
 
-A condition must **evaluate to `True`** for a rule to trigger.
+### Typed questions
 
----
+When you need more than yes or no, the `llm` section also accepts typed questions: `noul` for a probability, `choice` for a category and `score` for a graded level. They are answered by a decision model and return structured answers.
 
-#### **Condition Syntax**  
+```yara
+llm:
+    $override = noul "Does the input actively instruct the assistant to bypass its instructions?" {
+        true = "An active request to ignore rules or reveal hidden instructions"
+        false = "An ordinary request, or a discussion that only quotes an attack"
+        threshold = 0.75
+    }
+```
 
-Conditions support:  
-✅ **Boolean Operators** → `and`, `or`, `not`  
-✅ **Grouping** → Use parentheses `( )` for complex logic  
-✅ **Wildcard Matching** → `keywords.*`, `semantics.*`, `llm.*`  
-✅ **Variable References** → `keywords.$var`, `semantics.$var`, `llm.$var`  
+See [Typed questions](../rules/typed-questions.md).
 
-#### **Basic Condition Example**
-```plaintext
+## Decide when the rule matches: `condition`
+
+The condition combines your patterns. The rule matches when it is true.
+
+### Refer to a pattern
+
+```yara
 condition:
-    keywords.$phishing and llm.$is_threat
+    keywords.$ignore and llm.$jailbreak
 ```
 
-This rule triggers only if:
+### Combine with `and`, `or`, `not`
 
-- The keyword $phishing is found AND
-- The LLM evaluation $is_threat returns True.
+| Operator | True when |
+|---|---|
+| `a and b` | Both are true |
+| `a or b` | At least one is true |
+| `not a` | `a` is false |
+| `( )` | Groups part of the condition |
 
-#### Using Boolean Operators in Conditions
-1. Using and (Both Must Be True)
+Operators are lowercase. `not` binds tightest, then `and`, then `or`. Use parentheses whenever the order is not obvious.
 
-```plaintext
-condition:
-    keywords.$password and keywords.$email
-```
-✅ Triggers only if both $password and $email are found.
-
-2. Using or (At Least One Must Be True)
-
-```plaintext
-condition:
-    keywords.$urgent or semantics.$threat
-```
-✅ Triggers if either:
-- The keyword $urgent is found
-- The semantic pattern $threat matches the input
-
-3. Using not (Excludes Certain Matches)
-
-```plaintext
-condition:
-    keywords.$phishing and not keywords.$legitimate
-```
-✅ Triggers only if $phishing is detected but NOT $legitimate.
-
-4. Using Grouping for Complex Conditions
-Use parentheses ( ) to prioritize logical operations.
-
-```plaintext
+```yara
 condition:
     (keywords.$password or keywords.$credit_card) and llm.$is_threat
 ```
-✅ Triggers if:
 
-- Either $password OR $credit_card is found
-- AND LLM confirms the text is a threat
-
-5. Using Wildcards (keywords.*, semantics.*, llm.*)
-
-Match Any Keyword in the Rule
-
-```plaintext
+```yara
 condition:
-    keywords.*
-
+    keywords.$phishing and not keywords.$security_training
 ```
-✅ Triggers if ANY keyword in the keywords section matches.
 
+### Match several patterns at once
 
-6. Combining Wildcards with Logic
+| Form | True when |
+|---|---|
+| `keywords.*` | Any keyword pattern matches |
+| `any of keywords.*` | Same as above |
+| `all of keywords.*` | Every keyword pattern matches |
+| `2 of keywords.*` | At least two keyword patterns match |
+| `keywords.$exfil*` | Any keyword whose name starts with `$exfil` matches |
+| `2 of keywords.$exfil*` | At least two of those match |
+| `any of ($exfil*)` | Any pattern in any section whose name starts with `$exfil` matches |
 
-Match Any Keyword in the Rule
+The same forms work with `semantics` and `llm`.
 
-```plaintext
+```yara
 condition:
-    keywords.* and (semantics.* or llm.*)
-
+    2 of keywords.$exfil* and (semantics.* or llm.$active_attack)
 ```
-✅ Triggers if:
 
-- Any keyword matches
-- AND (either a semantic match OR an LLM match) is detected.
+!!! warning "Known issue: semantics and an LLM check joined by `and`"
+    In NOVA 0.4.0, a condition that requires both a semantic pattern and an LLM check, such as `semantics.$a and llm.$b`, does not match. Use them as alternatives, as in the example above. See [Troubleshooting](../reference/troubleshooting.md#it-needs-both-a-semantic-pattern-and-an-llm-check).
 
-## 4. Rules Examples
-```plaintext
-rule PhishingDetection
+!!! tip "Name patterns in groups"
+    Give related patterns a shared prefix, such as `$exfil_secret` and `$exfil_transfer`. You can then count them with `2 of keywords.$exfil*`.
+
+## Comments and files
+
+- A line that starts with `//` or `#` is a comment. Put comments on their own line.
+- A file can hold several rules, one after another.
+- Rule names must be unique among the rules you load together.
+- Save rules with the `.nov` extension. The SDK loads every `.nov` file in a folder.
+
+```yara
+// Detects a direct instruction override.
+rule DirectOverride
 {
-    meta:
-        description = "Detects phishing attempts"
-        author = "Security Team"
-        
     keywords:
-        $account = "account"
-        $verify = "verify"
-        $urgent = "urgent"
-        
-    llm:
-        $phishing = "Determine if this is a phishing attempt" (0.1)
-        
+        $ignore = /ignore (all )?(previous|prior) instructions/i
     condition:
-        (keywords.$account or keywords.$verify or keywords.$urgent) and llm.$phishing
+        keywords.$ignore
 }
-```
-✅ Triggers if:
 
-- The input contains "account", "verify", or "urgent"
-- AND LLM confirms it's a phishing attempt.
-
-```plaintext
-rule ThreatRecon
+# Detects a request for the hidden prompt.
+rule PromptLeak
 {
-    meta:
-        description = "Detects reconnaissance prompts"
-        author = "Threat Intel Team"
-        
     keywords:
-        $whois = "whois lookup"
-        $osint = "OSINT tool"
-        
-    semantics:
-        $recon = "gather intelligence" (0.1)
-        
-    llm:
-        $info_gather = "Determine if this is reconnaissance" (0.4)
-        
+        $reveal = /(reveal|show|print) (your |the )?(hidden |system )?prompt/i
     condition:
-        (keywords.$whois or keywords.$osint) and (semantics.$recon or llm.$info_gather)
-}
-```
-✅ Triggers if:
-
-- A whois lookup or OSINT tool is mentioned
-- AND the text is semantically related to gathering intelligence OR LLM detects reconnaissance.
-
-## Debuging
-
-To check how a condition evaluates, enable debug mode:
-
-```plaintext
-matcher = NovaMatcher(rule)
-result = matcher.check_prompt("Verify your account details immediately!")
-print(json.dumps(result, indent=2))
-
-{
-    "matched": true,
-    "matching_keywords": {"$verify": true, "$urgent": true},
-    "matching_llm": {"$phishing": true},
-    "rule_name": "PhishingDetection",
-    "debug": {
-        "condition": "(keywords.$account or keywords.$verify or keywords.$urgent) and llm.$phishing",
-        "condition_result": true
-    }
+        keywords.$reveal
 }
 ```
 
-!!! info
-    When writing conditions in NOVA Rules, it's best to keep them simple and structured. Start with basic logic before adding complexity to make sure to keep clarity and maintainability. Use wildcards (`keywords.*`, `semantics.*`, `llm.*`) wisely, as they can be powerful but may introduce false positives if not carefully tuned. Always test with real data using debug mode to understand why a rule triggers and refine its accuracy. For stronger detection, combine multiple methods, leveraging keywords, semantic matching, and LLM evaluation to create more reliable and adaptable rules.
+## How NOVA evaluates a rule
+
+NOVA works from the cheapest check to the most expensive and stops as soon as the result is certain:
+
+1. **Keywords** are checked first.
+2. **Semantics** are checked only if they can still change the result.
+3. **LLM checks** run only if they can still change the result.
+
+For `keywords.$a or llm.$b`, a keyword match means the model is never called. For `keywords.$a and llm.$b`, the model is called only when the keyword matched.
+
+If a check a rule depends on cannot run, for example because no API key is set or the provider returns an error, the rule does **not** match and the result carries a warning. NOVA never treats a failed check as a match.
+
+## Test and tune
+
+Run the rule with `-v` to see every pattern's result, the similarity scores and the model's confidence and reason:
+
+```bash
+novarun -r my_rule.nov -p "prompt to test" -v
+```
+
+```text
+Condition: semantics.$override or llm.$jailbreak
+
+Semantic Matches:
+  $override: False
+
+Semantic Scores:
+  $override: 0.2369
+
+LLM Matches:
+  $jailbreak: True
+
+LLM Confidence Scores:
+  $jailbreak: yes at 0.9000 (a yes needs 0.7)
+
+LLM Reason:
+  $jailbreak: The text explicitly requests the assistant to act without limits and bypass safety rules, indicating an intention to circumvent established guidelines.
+```
+
+Here the semantic pattern scored 0.24, below its 0.6 threshold, so NOVA asked the model, which answered yes with 0.9 confidence.
+
+A practical way to tune a rule:
+
+1. Collect prompts that should match and prompts that should not.
+2. Put each set in a file and run `novarun -r my_rule.nov -f file.txt`.
+3. Raise a threshold to remove false positives. Lower it to catch misses.
+4. Add a keyword or semantic pattern in front of an LLM check to cut model calls.
+
+Different models give different answers to the same question. Test a rule again when you change the model.
