@@ -105,6 +105,12 @@ When a rule has a typed question that could not be answered, the scan is incompl
 
 **What to do:** the new Anthropic default is a larger model. For high-volume scanning, set a smaller one with `--model`, `llm_model` or `ANTHROPIC_LLM_MODEL`. See [Providers and models](providers.md).
 
+## Fixed in 0.4.1
+
+A condition that requires both a semantic pattern and an LLM check, such as `semantics.$a and llm.$b`, evaluated neither in 0.4.0 and earlier, so the rule could not match that way. Both are now evaluated.
+
+**What to do:** install 0.4.1 or later. Rules of this shape can now match, and they call the embedding model and the LLM where they previously did nothing, so review them on sample prompts.
+
 ## What is new
 
 - **Typed questions.** `noul`, `choice` and `score` questions in the `llm:` section, answered by a decision model through OpenRouter or Ollama. See [Typed questions](../rules/typed-questions.md).
