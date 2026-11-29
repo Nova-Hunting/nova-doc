@@ -227,6 +227,9 @@ condition:
     2 of keywords.$exfil* and (semantics.* or llm.$active_attack)
 ```
 
+!!! warning "Known issue: semantics and an LLM check joined by `and`"
+    In NOVA 0.4.0, a condition that requires both a semantic pattern and an LLM check, such as `semantics.$a and llm.$b`, does not match. Use them as alternatives, as in the example above. See [Troubleshooting](../reference/troubleshooting.md#it-needs-both-a-semantic-pattern-and-an-llm-check).
+
 !!! tip "Name patterns in groups"
     Give related patterns a shared prefix, such as `$exfil_secret` and `$exfil_transfer`. You can then count them with `2 of keywords.$exfil*`.
 

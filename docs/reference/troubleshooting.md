@@ -64,6 +64,26 @@ The model returned a yes but no confidence value, so NOVA cannot compare it with
 
 A check the rule depends on could not run: the provider returned an error, the request timed out or the answer was not valid. The rest of the message gives the reason. NOVA never counts a failed check as a match.
 
+### It needs both a semantic pattern and an LLM check
+
+In NOVA 0.4.0 and earlier, a condition that requires a semantic pattern **and** an LLM check together does not evaluate either of them, so the rule cannot match that way:
+
+```yara
+condition:
+    semantics.$override and llm.$jailbreak
+```
+
+`novarun -v` shows empty semantic and LLM sections for such a rule. The same applies to `(keywords.* or semantics.*) and llm.$check` when no keyword matched.
+
+Conditions where the two are alternatives work as expected:
+
+```yara
+condition:
+    keywords.$gate and (semantics.$override or llm.$jailbreak)
+```
+
+Rules with [typed questions](../rules/typed-questions.md) are not affected.
+
 ### A keyword matches text you did not expect
 
 Plain strings match inside longer words: `"hack"` matches `hackathon`. Use a regular expression with word boundaries:
