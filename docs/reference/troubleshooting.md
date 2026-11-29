@@ -66,7 +66,9 @@ A check the rule depends on could not run: the provider returned an error, the r
 
 ### It needs both a semantic pattern and an LLM check
 
-In NOVA 0.4.0 and earlier, a condition that requires a semantic pattern **and** an LLM check together does not evaluate either of them, so the rule cannot match that way:
+This was a bug in NOVA 0.4.0 and earlier, fixed in 0.4.1. Upgrade with `pip install --upgrade nova-hunting`.
+
+In the affected versions, a condition that requires a semantic pattern **and** an LLM check together does not evaluate either of them, so the rule cannot match that way:
 
 ```yara
 condition:
@@ -75,7 +77,7 @@ condition:
 
 `novarun -v` shows empty semantic and LLM sections for such a rule. The same applies to `(keywords.* or semantics.*) and llm.$check` when no keyword matched.
 
-Conditions where the two are alternatives work as expected:
+If you cannot upgrade yet, conditions where the two are alternatives work in every version:
 
 ```yara
 condition:

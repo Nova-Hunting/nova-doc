@@ -97,6 +97,7 @@ The number after a semantic or LLM pattern is its threshold: how similar the tex
 - **Typed questions.** Ask a decision model a yes/no, category or graded question and get a structured answer. See [Typed questions](rules/typed-questions.md).
 - **LLM thresholds are enforced.** `(0.7)` on an LLM pattern now means the model must answer yes with at least 0.7 confidence.
 - **Works with current models.** LLM checks no longer fail on models that reject a custom temperature.
+- **0.4.1 fix.** Rules that require both a semantic pattern and an LLM check now match. Use 0.4.1 or later.
 
 Upgrading from 0.3? Read [Upgrading to 0.4](reference/upgrading.md) first; it lists the breaking changes.
 
